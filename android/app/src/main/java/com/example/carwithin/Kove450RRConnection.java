@@ -38,7 +38,7 @@ final class Kove450RRConnection implements AutoCloseable {
         }
         connect(video, route, 11111);
         receive(video, false);
-        video.getOutputStream().write(hard ? dimensions(4, 592, 800) : dimensions(4, 352, 640));
+        video.getOutputStream().write(hard ? dimensions(4, 592, 800) : dimensions(4, 352, 784));
         if (!negotiated.await(hard ? 20 : 8, TimeUnit.SECONDS)) throw new IOException("凯越仪表未返回 H.264 参数");
         checkHealth();
         nextKeepalive = android.os.SystemClock.elapsedRealtime() + 2000;
@@ -77,10 +77,10 @@ final class Kove450RRConnection implements AutoCloseable {
                         if (hard) {
                             if (Short.toUnsignedInt(params.getShort()) == 0 || Short.toUnsignedInt(params.getShort()) == 0)
                                 throw new IOException("凯越 800X 硬汉上报尺寸无效");
-                        } else if (params.getShort() != 640 || params.getShort() != 352 ||
-                            params.getShort() != 640 || params.getShort() != 352 ||
-                            params.get() != 30 || params.getShort() != 2000)
-                            throw new IOException("凯越仪表上报的参数与曼岛Ⅱ H.264 档不符");
+                        } else if (Short.toUnsignedInt(params.getShort()) != 784 || Short.toUnsignedInt(params.getShort()) != 352 ||
+                            Short.toUnsignedInt(params.getShort()) != 784 || Short.toUnsignedInt(params.getShort()) != 352 ||
+                            params.get() != 30 || Short.toUnsignedInt(params.getShort()) != 2000)
+                            throw new IOException("凯越仪表上报的参数与 350RR H.264 档不符");
                         negotiated.countDown();
                     } else {
                         if (first != 0xaa || second != 0xbb || in.readUnsignedByte() != 0xcc ||
@@ -106,7 +106,10 @@ final class Kove450RRConnection implements AutoCloseable {
     void tick(long now) throws IOException {
         checkHealth();
         if (!hard && now >= nextKeepalive) {
-            video.getOutputStream().write(dimensions(6, 640, 352));
+            // 350RR original capture: aa bb cc 06 00 00 00 00 04 00 00 00 49 0a d8 04
+            ByteBuffer p = packet(6, 4).order(ByteOrder.LITTLE_ENDIAN);
+            p.put((byte) 0x49).put((byte) 0x0a).put((byte) 0xd8).put((byte) 0x04);
+            video.getOutputStream().write(p.array());
             nextKeepalive = now + 2000;
         }
     }

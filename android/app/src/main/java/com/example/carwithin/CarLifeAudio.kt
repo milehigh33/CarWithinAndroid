@@ -74,6 +74,8 @@ internal class CarLifeAudio(
     @Synchronized
     fun accept(bytes: ByteArray, aac: Boolean) {
         if (closed || rate == 0 || bytes.isEmpty() || bytes.size > 65536) return
+        // 丢弃 CarLife 媒体音频，避免抢占蓝牙耳机音乐；只保留导航音频
+        if (!navigation) return
         try {
             if (aac) decode(bytes) else play(bytes)
         } catch (failure: Exception) {
@@ -140,6 +142,8 @@ internal class CarLifeAudio(
 
     private fun play(pcm: ByteArray) {
         if (pcm.size % (channels * 2) != 0) return
+        // 不转发 CarLife 媒体音频，避免抢占蓝牙耳机音乐
+        if (!navigation) return
         if (browser != null) {
             browser.send(rate, channels, pcm)
             return

@@ -201,6 +201,9 @@ public final class MirrorSession {
             } else if(kove!=null) {
                 listener.stats(koveHard?"正在协商凯越 800X 硬汉，请在仪表按 ESC":"正在协商凯越 450RR 曼岛Ⅱ H.264…");
                 kove.start(route);
+                if (!koveHard) {
+                    width = 784;
+                }
                 listener.stats("凯越仪表已协商 "+width+"×"+height+"，等待画面");
             } else if(zx!=null) {
                 String model = profile.zxmoto500rr() ? "张雪 500RR" : "张雪 820R";
